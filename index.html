@@ -34,14 +34,14 @@
       <h2>Patient</h2>
       <p id="identity"></p>
 
+      <h2>Immunizations</h2>
+      <ul id="immunizations"></ul>
       <h2>Problems</h2>
       <ul id="problems"></ul>
       <h2>Allergies</h2>
       <ul id="allergies"></ul>
       <h2>Medications</h2>
       <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
       <h2>Results</h2>
       <ul id="results"></ul>
 
@@ -128,7 +128,7 @@
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
+      fillList("immunizations", data.immunizations, immunizationLine);
       fillList("results", data.results, resultLine);
     }
 
@@ -273,6 +273,16 @@
       return codeText(resource.medicationCodeableConcept)
         || (resource.medicationReference && resource.medicationReference.display)
         || "Medication";
+    }
+
+    // No request: show vaccineCode with the administration date from occurrence[x].
+    // Keep occurrenceString text as recorded; format dateTime's calendar date without shifting time zones.
+    function immunizationLine(resource) {
+      var date = resource.occurrenceString || "Date not recorded";
+      if (resource.occurrenceDateTime) {
+        date = formatBirthDate(resource.occurrenceDateTime.split("T")[0]);
+      }
+      return (codeText(resource.vaccineCode) || "Unnamed") + " — " + date;
     }
 
     function resultLine(resource) {
