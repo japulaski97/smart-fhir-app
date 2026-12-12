@@ -3,27 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>My Vaccination Records</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+    * { box-sizing: border-box; }
+    body { margin: 0; border-top: 5px solid #12665e; color: #172f3b; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 56rem; padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem; margin: auto; overflow-wrap: anywhere; }
+    h1 { margin: 0; font: normal clamp(2rem, 5vw, 3rem)/1.12 Georgia, serif; letter-spacing: -.03em; }
+    h2, h3 { margin: 1.5rem 0 .4rem; font-size: 1.15rem; }
+    a, summary { color: #075e57; text-underline-offset: .2em; }
+    #identity { margin: .85rem 0; font-weight: 600; }
+    #sign-out { float: right; margin: .4rem 0 .5rem 1rem; }
+    .muted, small { color: #49616b; font-size: .93rem; }
+    .error { color: #902a22; }
+    #immunizations section { margin: 1.75rem 0; }
+    #immunizations h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem 1rem;
+      justify-content: space-between; color: #095d55; font-size: 1.25rem; margin: 0; padding-bottom: .4rem;
+      border-bottom: 2px solid #24766e; }
+    small { font-weight: 400; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { text-align: left; padding: .65rem .45rem; vertical-align: top; border-bottom: 1px solid #d8e2e1; }
+    th { background: #f1f6f5; font-size: .85rem; color: #3d555d; font-weight: 600; }
+    th:first-child { width: 26%; }
+    th:last-child { width: 22%; }
+    td:first-child { font-variant-numeric: tabular-nums; font-weight: 550; }
+    details { margin-top: 2rem; border-block: 1px solid #a8bfbd; padding-bottom: 1rem; }
+    summary { padding-top: 1rem; cursor: pointer; font-weight: 650; font-size: 1.1rem; }
+    ul { margin: .2rem 0 0; padding-left: 1.2rem; }
     button, textarea { font: inherit; }
+    button { cursor: pointer; background: #095d55; color: white; border: 0; padding: .7rem 1rem; }
+    button:disabled { background: #596971; cursor: default; }
     textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    #qr { display: none; margin-top: .75rem; }
+    #qr img, #qr canvas { max-width: 100%; height: auto; }
+    @media (max-width: 36rem) {
+      main { padding-top: 1.25rem; }
+      h1 { clear: both; }
+      table { font-size: .9rem; }
+      th, td { padding: .55rem .25rem; }
+      th:first-child { width: 30%; }
+      th:last-child { width: 26%; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <a href="./" id="sign-out" hidden>Sign out</a>
+    <h1>My Vaccination Records</h1>
 
     <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+      <p>Sign in to review vaccination dates for school paperwork. Use a synthetic patient from the SMART sandbox.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -31,30 +61,29 @@
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
       <p id="identity"></p>
+      <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records.</p>
+      <h2>Vaccination history</h2>
+      <div id="immunizations"></div>
 
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
+      <details>
+        <summary>Full patient summary</summary>
+        <p class="muted">The summary includes the immunization records above and the following sections.</p>
+        <h3>Problems</h3>
+        <ul id="problems"></ul>
+        <h3>Allergies</h3>
+        <ul id="allergies"></ul>
+        <h3>Medications</h3>
+        <ul id="medications"></ul>
+        <h3>Results</h3>
+        <ul id="results"></ul>
+        <h3>SMART Health Link</h3>
+        <p class="muted">Create a link to the full summary, including these additional sections. The public demo server hosts the encrypted file.</p>
         <p><button id="share" type="button">Create health link</button></p>
         <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
+        <textarea id="share-link" aria-label="SMART Health Link" hidden readonly></textarea>
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
-
-      <p><a href="./" id="sign-out">Sign out</a></p>
+      </details>
     </section>
 
     <p id="error" class="error" hidden></p>
@@ -107,17 +136,43 @@
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
+    async function search(client, type, patientId) {
+      var url = type + "?patient=" + encodeURIComponent(patientId) + "&_count=20";
+      var items = [];
+      var visited = new Set();
+      try {
+        while (url) {
+          if (visited.has(url)) return null;
+          visited.add(url);
+          var bundle = await client.request(url);
+          if (!bundle || bundle.resourceType !== "Bundle") return null;
+          for (var entry of bundle.entry || []) {
+            if (entry.resource && entry.resource.resourceType === type) {
+              items.push(entry.resource);
+            } else if (entry.search && entry.search.mode === "outcome") {
+              return null;
+            }
+          }
+          if (type !== "Immunization") break;
+          var next = (bundle.link || []).find(function (link) { return link.relation === "next"; });
+          if (!next) break;
+          // Follow only pagination links on the connected FHIR server.
+          var base = new URL(client.state.serverUrl.replace(/\/?$/, "/"));
+          var page = new URL(next.url, new URL(url, base));
+          var onServer = page.pathname === base.pathname.slice(0, -1) || page.pathname.startsWith(base.pathname);
+          if (!next.url || page.origin !== base.origin || !onServer) return null;
+          url = page.href;
+        }
+        return items;
+      } catch (error) {
+        return null;
+      }
     }
 
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
+      document.getElementById("sign-out").hidden = false;
       var patient = data.patient;
       document.getElementById("identity").textContent = [
         formatName(patient),
@@ -128,16 +183,22 @@
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, immunizationLine);
+      showVaccinations(data.immunizations);
+      var missing = Object.values(data).includes(null);
+      document.getElementById("share").disabled = missing;
+      if (missing) {
+        document.getElementById("share-status").textContent =
+          "Some sections could not load. Reload the page before sharing.";
+      }
       fillList("results", data.results, resultLine);
     }
 
     function fillList(id, items, label) {
       var list = document.getElementById(id);
       list.textContent = "";
-      if (!items.length) {
+      if (!items || !items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.textContent = items ? "None recorded" : "Could not load this section.";
         list.appendChild(empty);
         return;
       }
@@ -275,14 +336,83 @@
         || "Medication";
     }
 
-    // No request: show vaccineCode with the administration date from occurrence[x].
-    // Keep occurrenceString text as recorded; format dateTime's calendar date without shifting time zones.
-    function immunizationLine(resource) {
-      var date = resource.occurrenceString || "Date not recorded";
-      if (resource.occurrenceDateTime) {
-        date = formatBirthDate(resource.occurrenceDateTime.split("T")[0]);
+    // Group common display names for browsing. Preserve the source label on each row.
+    function vaccineGroup(name) {
+      var families = [
+        [/^(influenza\b|flu\b)/i, "Influenza"],
+        [/^(covid[- ]?19|sars-cov-2)\b/i, "COVID-19"],
+        [/^(hpv\d*|human papillomavirus)\b/i, "HPV"],
+        [/^(mmr\b|measles,? mumps,? (and )?rubella\b)/i, "MMR"],
+        [/^(pcv\d*|ppsv\d*|pneumococcal)\b/i, "Pneumococcal"],
+        [/^(tdap|td|dtap|tetanus)\b/i, "Tetanus-containing vaccines"]
+      ];
+      var match = families.find(function (family) { return family[0].test(name); });
+      return match ? match[1] : name;
+    }
+
+    function showVaccinations(items) {
+      var history = document.getElementById("immunizations");
+      history.replaceChildren();
+      if (!items) {
+        history.textContent = "Could not load vaccination history. Reload the page to try again.";
+        return;
       }
-      return (codeText(resource.vaccineCode) || "Unnamed") + " — " + date;
+      var groups = new Map();
+      items.forEach(function (item) {
+        if (item.status === "entered-in-error") return;
+        var name = codeText(item.vaccineCode) || "Vaccine name unavailable";
+        var group = vaccineGroup(name);
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push({
+          name: name,
+          date: (item.occurrenceDateTime || "").split("T")[0],
+          textDate: item.occurrenceString,
+          status: item.status
+        });
+      });
+      if (!groups.size) {
+        history.textContent = "No vaccination records found in this source.";
+        return;
+      }
+      Array.from(groups.keys()).sort(function (a, b) {
+        return a.localeCompare(b);
+      }).forEach(function (name) {
+        var rows = groups.get(name);
+        rows.sort(function (a, b) { return b.date.localeCompare(a.date); });
+        history.appendChild(vaccineSection(name, rows));
+      });
+    }
+
+    function vaccineSection(name, rows) {
+      var group = document.createElement("section");
+      var heading = document.createElement("h3");
+      heading.textContent = name;
+      var count = document.createElement("small");
+      var doses = rows.filter(function (row) { return row.status === "completed"; }).length;
+      count.textContent = doses === 1 ? "1 dose recorded" : doses + " doses recorded";
+      heading.appendChild(count);
+      var table = document.createElement("table");
+      table.setAttribute("aria-label", name);
+      var header = table.createTHead().insertRow();
+      ["Date", "Vaccine", "Status"].forEach(function (label) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        header.appendChild(cell);
+      });
+      var body = table.createTBody();
+      rows.forEach(function (item) {
+        var row = body.insertRow();
+        row.insertCell().textContent = item.date ? formatBirthDate(item.date) :
+          item.textDate || "Date unavailable";
+        row.insertCell().textContent = item.name;
+        var status = "Unknown";
+        if (item.status === "completed") status = "Given";
+        if (item.status === "not-done") status = "Not given";
+        row.insertCell().textContent = status;
+      });
+      group.append(heading, table);
+      return group;
     }
 
     function resultLine(resource) {
