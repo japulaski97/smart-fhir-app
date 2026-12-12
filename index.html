@@ -22,6 +22,7 @@
       justify-content: space-between; color: #32363a; font-size: 1.25rem; margin: 0; padding-bottom: .4rem;
       border-bottom: 2px solid #72767b; }
     small { font-weight: 400; }
+    .series-note { display: block; margin: .4rem 0 .6rem; }
     .dots { color: #735908; letter-spacing: .15em; margin-right: .4rem; }
     td small, td strong { display: block; margin-top: .2rem; font-size: .87rem; }
     td strong { color: #8c311d; }
@@ -65,7 +66,7 @@
 
     <section id="record" hidden>
       <p id="identity"></p>
-      <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records. Filled dots show recorded doses. Open dots mark positions without a matching record in a named series.</p>
+      <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records. Filled dots show recorded doses. An open dot means this record has no entry for that dose. It does not tell you whether a shot is due.</p>
       <h2>Vaccination history</h2>
       <div id="immunizations"></div>
 
@@ -382,10 +383,9 @@
         // A protocol describes this event. A dose number alone cannot establish prior doses.
         (item.protocolApplied || []).forEach(function (protocol) {
           var number = protocol.doseNumberPositiveInt || protocol.doseNumberString;
-          var total = protocol.seriesDosesPositiveInt || protocol.seriesDosesString;
           if (!number) return;
           var label = protocol.series ? protocol.series + " · " : "";
-          note(label + "Dose " + number + (total ? " of " + total : ""));
+          note(label + "Dose " + number);
         });
         (item.performer || []).forEach(function (person) {
           var codes = (person.function && person.function.coding) || [];
@@ -437,30 +437,30 @@
       });
     }
 
-    function doseMarkers(doses) {
-      if (!doses.length || doses.length > 12) return "";
-      var fallback = "●".repeat(doses.length);
+    // Only show open positions when all recorded doses identify the same protocol.
+    function recordedSeries(doses) {
+      if (!doses.length) return null;
       var positions = new Set();
       var seriesKey;
       var total;
+      var authority;
       for (var dose of doses) {
         var protocols = dose.resource.protocolApplied || [];
-        if (protocols.length !== 1) return fallback;
+        if (protocols.length !== 1) return null;
         var protocol = protocols[0];
+        authority = (protocol.authority?.display || "").trim();
         total = protocol.seriesDosesPositiveInt;
         var number = protocol.doseNumberPositiveInt;
-        if (!protocol.series || !Number.isInteger(total) || total < 1 || total > 12 ||
+        if (!authority || !protocol.series?.trim() || !Number.isInteger(total) || total < 1 ||
             !Number.isInteger(number) || number < 1 || number > total || positions.has(number)) {
-          return fallback;
+          return null;
         }
         var key = JSON.stringify([protocol.series, total, protocol.authority, protocol.targetDisease]);
-        if (seriesKey && key !== seriesKey) return fallback;
+        if (seriesKey && key !== seriesKey) return null;
         seriesKey = key;
         positions.add(number);
       }
-      return Array.from({ length: total }, function (_, index) {
-        return positions.has(index + 1) ? "●" : "○";
-      }).join("");
+      return { total, authority, positions };
     }
 
     function vaccineSection(name, rows, birthDate) {
@@ -473,16 +473,24 @@
       heading.textContent = titles.get(name) || name;
       var count = document.createElement("small");
       var doses = rows.filter(function (row) { return row.resource.status === "completed"; });
-      var markers = doseMarkers(doses);
-      if (markers) {
+      var series = recordedSeries(doses);
+      var slots = series ? series.total : doses.length;
+      if (slots > 0 && slots <= 12) {
         var dots = document.createElement("span");
         dots.className = "dots";
         dots.setAttribute("aria-hidden", "true");
-        dots.textContent = markers;
+        dots.textContent = Array.from({ length: slots }, function (_, index) {
+          return !series || series.positions.has(index + 1) ? "●" : "○";
+        }).join("");
         count.appendChild(dots);
       }
       var label = document.createElement("span");
-      label.textContent = doses.length === 1 ? "1 dose recorded" : doses.length + " doses recorded";
+      if (series) {
+        label.textContent = doses.length + " of " + series.total +
+          (series.total === 1 ? " dose recorded" : " doses recorded");
+      } else {
+        label.textContent = doses.length === 1 ? "1 dose recorded" : doses.length + " doses recorded";
+      }
       count.appendChild(label);
       heading.appendChild(count);
       var table = document.createElement("table");
@@ -505,7 +513,15 @@
         row.insertCell().textContent = item.resource.status === "completed" ?
           ageAtDose(birthDate, item.date) : "—";
       });
-      group.append(heading, table);
+      group.appendChild(heading);
+      if (doses.length) {
+        var source = document.createElement("small");
+        source.className = "series-note";
+        source.textContent = series ? "Protocol authority listed in the record: " + series.authority :
+          "Series total unavailable";
+        group.appendChild(source);
+      }
+      group.appendChild(table);
       return group;
     }
 
