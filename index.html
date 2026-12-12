@@ -66,7 +66,7 @@
 
     <section id="record" hidden>
       <p id="identity"></p>
-      <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records. Filled dots show recorded doses. An open dot means this record has no entry for that dose. It does not tell you whether a shot is due.</p>
+      <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records. Filled dots show recorded doses. The dots don’t tell you whether a shot is due.</p>
       <h2>Vaccination history</h2>
       <div id="immunizations"></div>
 
@@ -517,8 +517,14 @@
       if (doses.length) {
         var source = document.createElement("small");
         source.className = "series-note";
-        source.textContent = series ? "Protocol authority listed in the record: " + series.authority :
-          "Series total unavailable";
+        source.textContent = "Series total unavailable";
+        if (series) {
+          source.textContent = "Series listed in this record: " + series.total + (series.total === 1 ? " dose" : " doses") +
+            " · Protocol authority: " + series.authority;
+          if (slots <= 12 && doses.length < slots) {
+            source.textContent += ". Each open dot means there’s no entry here for that dose.";
+          }
+        }
         group.appendChild(source);
       }
       group.appendChild(table);
