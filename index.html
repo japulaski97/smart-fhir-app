@@ -8,7 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; border-top: 5px solid #494d52; color: #212325; font: 1rem/1.5 system-ui, sans-serif; }
+    body { margin: 0; border-top: 5px solid #e8c65d; color: #212325; font: 1rem/1.5 system-ui, sans-serif; }
     main { max-width: 56rem; padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem; margin: auto; overflow-wrap: anywhere; }
     h1 { margin: 0; font: normal clamp(2rem, 5vw, 3rem)/1.12 Georgia, serif; letter-spacing: -.03em; }
     h2, h3 { margin: 1.5rem 0 .4rem; font-size: 1.15rem; }
@@ -22,9 +22,12 @@
       justify-content: space-between; color: #32363a; font-size: 1.25rem; margin: 0; padding-bottom: .4rem;
       border-bottom: 2px solid #72767b; }
     small { font-weight: 400; }
+    .dots { color: #735908; letter-spacing: .15em; margin-right: .4rem; }
+    td small, td strong { display: block; margin-top: .2rem; font-size: .87rem; }
+    td strong { color: #8c311d; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     th, td { text-align: left; padding: .65rem .45rem; vertical-align: top; border-bottom: 1px solid #dcdde0; }
-    th { background: #f4f4f5; font-size: .85rem; color: #474b50; font-weight: 600; }
+    th { background: #fff8dd; font-size: .85rem; color: #474b50; font-weight: 600; }
     th:first-child { width: 26%; }
     th:last-child { width: 22%; }
     td:first-child { font-variant-numeric: tabular-nums; font-weight: 550; }
@@ -62,7 +65,7 @@
 
     <section id="record" hidden>
       <p id="identity"></p>
-      <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records.</p>
+      <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records. Filled dots show recorded doses. Open dots mark positions without a matching record in a named series.</p>
       <h2>Vaccination history</h2>
       <div id="immunizations"></div>
 
@@ -183,7 +186,7 @@
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
-      showVaccinations(data.immunizations);
+      showVaccinations(data.immunizations, patient.birthDate);
       var missing = Object.values(data).includes(null);
       document.getElementById("share").disabled = missing;
       if (missing) {
@@ -350,7 +353,58 @@
       return match ? match[1] : name;
     }
 
-    function showVaccinations(items) {
+    // Use complete calendar dates so partial dates never imply an exact age.
+    function ageAtDose(birth, date) {
+      var full = /^\d{4}-\d{2}-\d{2}$/;
+      if (!full.test(birth) || !full.test(date) || date < birth) return "Unavailable";
+      var [by, bm, bd] = birth.split("-").map(Number);
+      var [year, month, day] = date.split("-").map(Number);
+      var months = 12 * (year - by) + month - bm;
+      if (day < bd) months--;
+      if (months < 1) return "Under 1 month";
+      if (months < 24) return months === 1 ? "1 month" : months + " months";
+      return Math.floor(months / 12) + " years";
+    }
+
+    function vaccineDetails(cell, item) {
+      function note(text, tag) {
+        var line = document.createElement(tag || "small");
+        line.textContent = text;
+        cell.appendChild(line);
+      }
+      if (item.status === "not-done") {
+        var reason = codeText(item.statusReason);
+        note(reason ? "Not given — " + reason : "Not given", "strong");
+      } else if (item.status !== "completed") {
+        note("Administration status unknown", "strong");
+      } else {
+        if (item.isSubpotent) note("Marked as subpotent", "strong");
+        // A protocol describes this event. A dose number alone cannot establish prior doses.
+        (item.protocolApplied || []).forEach(function (protocol) {
+          var number = protocol.doseNumberPositiveInt || protocol.doseNumberString;
+          var total = protocol.seriesDosesPositiveInt || protocol.seriesDosesString;
+          if (!number) return;
+          var label = protocol.series ? protocol.series + " · " : "";
+          note(label + "Dose " + number + (total ? " of " + total : ""));
+        });
+        (item.performer || []).forEach(function (person) {
+          var codes = (person.function && person.function.coding) || [];
+          var administers = codes.some(function (coding) {
+            return coding.system === "http://terminology.hl7.org/CodeSystem/v2-0443" && coding.code === "AP";
+          });
+          if (administers && person.actor && person.actor.display) {
+            note("Given by " + person.actor.display);
+          }
+        });
+        if (item.location && item.location.display) note("Location: " + item.location.display);
+      }
+      var origin = codeText(item.reportOrigin);
+      if (item.primarySource === false || origin) {
+        note(origin ? "Reported source: " + origin : "Reported from another source");
+      }
+    }
+
+    function showVaccinations(items, birthDate) {
       var history = document.getElementById("immunizations");
       history.replaceChildren();
       if (!items) {
@@ -367,7 +421,7 @@
           name: name,
           date: (item.occurrenceDateTime || "").split("T")[0],
           textDate: item.occurrenceString,
-          status: item.status
+          resource: item
         });
       });
       if (!groups.size) {
@@ -379,22 +433,62 @@
       }).forEach(function (name) {
         var rows = groups.get(name);
         rows.sort(function (a, b) { return b.date.localeCompare(a.date); });
-        history.appendChild(vaccineSection(name, rows));
+        history.appendChild(vaccineSection(name, rows, birthDate));
       });
     }
 
-    function vaccineSection(name, rows) {
+    function doseMarkers(doses) {
+      if (!doses.length || doses.length > 12) return "";
+      var fallback = "●".repeat(doses.length);
+      var positions = new Set();
+      var seriesKey;
+      var total;
+      for (var dose of doses) {
+        var protocols = dose.resource.protocolApplied || [];
+        if (protocols.length !== 1) return fallback;
+        var protocol = protocols[0];
+        total = protocol.seriesDosesPositiveInt;
+        var number = protocol.doseNumberPositiveInt;
+        if (!protocol.series || !Number.isInteger(total) || total < 1 || total > 12 ||
+            !Number.isInteger(number) || number < 1 || number > total || positions.has(number)) {
+          return fallback;
+        }
+        var key = JSON.stringify([protocol.series, total, protocol.authority, protocol.targetDisease]);
+        if (seriesKey && key !== seriesKey) return fallback;
+        seriesKey = key;
+        positions.add(number);
+      }
+      return Array.from({ length: total }, function (_, index) {
+        return positions.has(index + 1) ? "●" : "○";
+      }).join("");
+    }
+
+    function vaccineSection(name, rows, birthDate) {
       var group = document.createElement("section");
       var heading = document.createElement("h3");
-      heading.textContent = name;
+      var titles = new Map([
+        ["HPV", "HPV · Human papillomavirus"],
+        ["MMR", "MMR · Measles, mumps and rubella"]
+      ]);
+      heading.textContent = titles.get(name) || name;
       var count = document.createElement("small");
-      var doses = rows.filter(function (row) { return row.status === "completed"; }).length;
-      count.textContent = doses === 1 ? "1 dose recorded" : doses + " doses recorded";
+      var doses = rows.filter(function (row) { return row.resource.status === "completed"; });
+      var markers = doseMarkers(doses);
+      if (markers) {
+        var dots = document.createElement("span");
+        dots.className = "dots";
+        dots.setAttribute("aria-hidden", "true");
+        dots.textContent = markers;
+        count.appendChild(dots);
+      }
+      var label = document.createElement("span");
+      label.textContent = doses.length === 1 ? "1 dose recorded" : doses.length + " doses recorded";
+      count.appendChild(label);
       heading.appendChild(count);
       var table = document.createElement("table");
       table.setAttribute("aria-label", name);
       var header = table.createTHead().insertRow();
-      ["Date", "Vaccine", "Status"].forEach(function (label) {
+      ["Date", "Vaccine", "Age at dose"].forEach(function (label) {
         var cell = document.createElement("th");
         cell.scope = "col";
         cell.textContent = label;
@@ -405,11 +499,11 @@
         var row = body.insertRow();
         row.insertCell().textContent = item.date ? formatBirthDate(item.date) :
           item.textDate || "Date unavailable";
-        row.insertCell().textContent = item.name;
-        var status = "Unknown";
-        if (item.status === "completed") status = "Given";
-        if (item.status === "not-done") status = "Not given";
-        row.insertCell().textContent = status;
+        var vaccine = row.insertCell();
+        vaccine.textContent = item.name;
+        vaccineDetails(vaccine, item.resource);
+        row.insertCell().textContent = item.resource.status === "completed" ?
+          ageAtDose(birthDate, item.date) : "—";
       });
       group.append(heading, table);
       return group;
