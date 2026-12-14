@@ -39,6 +39,8 @@
     button { cursor: pointer; background: #32363a; color: white; border: 0; padding: .7rem 1rem; }
     button:disabled { background: #66696e; cursor: default; }
     textarea { width: 100%; min-height: 6rem; }
+    #copy-preview { min-height: 14rem; margin-top: .4rem; }
+    #copy-status { min-height: 1.5em; }
     #qr { display: none; margin-top: .75rem; }
     #qr img, #qr canvas { max-width: 100%; height: auto; }
     @media (max-width: 36rem) {
@@ -69,6 +71,15 @@
       <p class="muted">This record shows vaccinations available from the connected source. Other providers may have additional records. Filled dots show recorded doses. The dots don’t tell you whether a shot is due.</p>
       <h2>Vaccination history</h2>
       <div id="immunizations"></div>
+
+      <details id="copy-section">
+        <summary>Copy vaccination history</summary>
+        <p>Personal record for reference. Review the text before copying.</p>
+        <label for="copy-preview">Text to copy</label>
+        <textarea id="copy-preview" readonly></textarea>
+        <p><button id="copy-vaccinations" type="button">Copy vaccination history</button></p>
+        <p id="copy-status" role="status" aria-live="polite"></p>
+      </details>
 
       <details>
         <summary>Full patient summary</summary>
@@ -114,6 +125,19 @@
       createHealthLink(summary).catch(function (error) {
         document.getElementById("share-status").textContent = error.message || String(error);
       });
+    });
+
+    document.getElementById("copy-vaccinations").addEventListener("click", async function () {
+      var status = document.getElementById("copy-status");
+      var preview = document.getElementById("copy-preview");
+      try {
+        await navigator.clipboard.writeText(preview.value);
+        status.textContent = "Vaccination history copied.";
+      } catch (error) {
+        preview.focus();
+        preview.select();
+        status.textContent = "Could not copy automatically. Select the text and copy it manually.";
+      }
     });
 
     // The sandbox does not implement Patient/$summary. These reads are the
@@ -188,6 +212,12 @@
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
       showVaccinations(data.immunizations, patient.birthDate);
+      var copyText = vaccinationCopyText(data.immunizations);
+      document.getElementById("copy-preview").value = copyText || "";
+      document.getElementById("copy-vaccinations").disabled = !copyText;
+      document.getElementById("copy-status").textContent = copyText ? "" :
+        (data.immunizations ? "No vaccination records available to copy." :
+          "Vaccination history could not be loaded.");
       var missing = Object.values(data).includes(null);
       document.getElementById("share").disabled = missing;
       if (missing) {
@@ -341,6 +371,34 @@
     }
 
     // Group common display names for browsing. Preserve the source label on each row.
+    function vaccinationCopyText(items) {
+      if (!items) return "";
+      var records = items.filter(function (item) { return item.status !== "entered-in-error"; });
+      if (!records.length) return "";
+      records = records.slice().sort(function (a, b) {
+        return (b.occurrenceDateTime || "").localeCompare(a.occurrenceDateTime || "");
+      });
+      var lines = ["Personal record for reference", "Vaccination history", ""];
+      records.forEach(function (item) {
+        var name = codeText(item.vaccineCode) || "Vaccine name unavailable";
+        var date = item.occurrenceDateTime ?
+          formatBirthDate(item.occurrenceDateTime.split("T")[0]) :
+          (item.occurrenceString || "Date unavailable");
+        var status = "";
+        if (item.status === "not-done") {
+          var reason = codeText(item.statusReason);
+          status = reason ? " — Not given: " + reason : " — Not given";
+        } else if (item.status !== "completed") {
+          status = " — Administration status unknown";
+        } else if (item.isSubpotent) {
+          status = " — Marked as subpotent";
+        }
+        lines.push(name + " — " + date + status);
+      });
+      lines.push("", "Records shown are from the connected source and may be incomplete.");
+      return lines.join("\n");
+    }
+
     function vaccineGroup(name) {
       var families = [
         [/^(influenza\b|flu\b)/i, "Influenza"],
