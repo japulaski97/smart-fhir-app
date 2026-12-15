@@ -7,8 +7,9 @@
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
+    :root { color-scheme: light; background: #fff; }
     * { box-sizing: border-box; }
-    body { margin: 0; border-top: 5px solid #e8c65d; color: #212325; font: 1rem/1.5 system-ui, sans-serif; }
+    body { margin: 0; background: #fff; border-top: 5px solid #e8c65d; color: #212325; font: 1rem/1.5 system-ui, sans-serif; }
     main { max-width: 56rem; padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem; margin: auto; overflow-wrap: anywhere; }
     h1 { margin: 0; font: 650 clamp(2rem, 5vw, 3rem)/1.12 system-ui, sans-serif; letter-spacing: -.02em; }
     h2, h3 { margin: 1.5rem 0 .4rem; font-size: 1.15rem; }
@@ -38,7 +39,7 @@
     button, textarea { font: inherit; }
     button { cursor: pointer; background: #32363a; color: white; border: 0; padding: .7rem 1rem; }
     button:disabled { background: #66696e; cursor: default; }
-    textarea { width: 100%; min-height: 6rem; }
+    textarea { width: 100%; min-height: 6rem; color: #212325; background: #fff; border: 1px solid #767676; }
     #copy-preview { min-height: 14rem; margin-top: .4rem; }
     #copy-status { min-height: 1.5em; }
     #qr { display: none; margin-top: .75rem; }
