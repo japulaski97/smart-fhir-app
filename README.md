@@ -2,7 +2,7 @@
 
 [Open the app](https://japulaski97.github.io/smart-fhir-app/) · [Source code](https://github.com/japulaski97/smart-fhir-app)
 
-A student filling out a school form can look up a flu shot date, check where the shot was given and copy a personal vaccination history. This demonstration uses synthetic records only.
+A student or other standalone user filling out a school or workplace form that requires an accurate listing of past immunizations prior to enrollment or onboarding. This app serves as a platform presenting an individual's immunization history in an organized and searchable fashion, while also functioning as a record of completed doses and progress within a vaccine series when that information from a data provider is available. Users can, for example, look up a flu shot date, check where the shot was given and copy a personal vaccination history. This demonstration uses synthetic records only.
 
 ## Launch instructions
 
