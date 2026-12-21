@@ -8,12 +8,12 @@ A student or other standalone user filling out a school or workplace form that r
 
 1. Open **https://japulaski97.github.io/smart-fhir-app/** in a fresh browser tab. If a previous record is open, choose **Sign out** first.
 2. Select **Sign in**. The app starts a **standalone patient launch** in the **SMART Health IT R4 sandbox**. All settings are built in. No separate launcher, registration or local installation is needed.
-3. In **Patient Login**, open the patient list and explicitly select **Mr. Bret Abdul Hayes** if available. Use the sandbox’s simulated login and select **Login**. Leave any prefilled demo password as supplied. Never enter real credentials.
+3. In **Patient Login**, open the patient list and explicitly select a synthetic patient with a vaccination history (check the record before recording your demo). Use the sandbox’s simulated login and select **Login**. Leave any prefilled demo password as supplied. Never enter real credentials.
 4. Review the requested access and select **Approve**. The browser returns to **My Vaccination Records**. Look for the selected patient’s name, birth date and **Vaccination history**.
-5. Try finding the latest dated **Influenza** entry. In the tested example, November 25, 2025 appeared first. Expand **Copy vaccination history** and find the same date in **Text to copy**. The preview works even if your browser blocks automatic copying.
+5. Choose a vaccine group with dated records, preferably **Influenza** if available, and find its latest dated entry. Expand **Copy vaccination history** and find the same date in **Text to copy**. The preview works even if your browser blocks automatic copying.
 6. Optionally expand **Full patient summary** to try the separate sharing workflow described in requirement 6. Select **Sign out** when finished.
 
-Sandbox records can change. If the selected record has no vaccinations, sign out and try another synthetic patient. If a section fails to load, reload or start a new sign-in. The [health check](https://japulaski97.github.io/smart-fhir-app/health.html) only tests static hosting.
+Sandbox records and patient selections may change. Similar display names can correspond to distinct records. If the selected record has no vaccinations, sign out and try another synthetic patient. For a demonstration, choose a patient with multiple dated vaccinations and, if available, a documented series. Use the dates and counts actually displayed. If a section fails to load, reload or start a new sign-in. The [health check](https://japulaski97.github.io/smart-fhir-app/health.html) only tests static hosting.
 
 ## Requirement 1 — Purpose and changes from the starter app
 
