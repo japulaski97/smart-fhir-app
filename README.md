@@ -17,7 +17,7 @@ Sandbox records and patient selections may change. Similar display names can cor
 
 ## Requirement 1 — Purpose and changes from the starter app
 
-Students often have dates scattered across pediatric, pharmacy and primary care records. This app organizes the history available through one connection so a student can see what is documented and what to ask a provider about.
+Students often have dates scattered across pediatric, pharmacy and primary care records. This app organizes the history available through one healthcare provider connection (more connections can be later added) so a student can see what is documented, what to ask a provider about regarding missing or completed doses, and have a single place to organize and document their completed past imminizations.
 
 The [starter app](https://github.com/samoanGuy7/Smart-App) supplied SMART sign-in, the general summary and SMART Health Link sharing. My changes put vaccinations first, group related products, keep older doses visible and show the most recent dated entries first. I added readable dates, age at administration, source details when available, dose indicators, exception labels and a vaccination-only copy preview. I also added immunization pagination and separate messages for unavailable and empty results. The broader summary remains expandable.
 
